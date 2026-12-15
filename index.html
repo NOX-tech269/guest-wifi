@@ -101,6 +101,22 @@
   }
   @keyframes pop { from { transform: scale(1); } to { transform: scale(1.08); } }
   #prank video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+
+  .bar { height: 6px; background: #e4e7eb; border-radius: 3px; overflow: hidden; margin: 14px 0 6px; }
+  .bar div { height: 100%; width: 0; background: #0a66c2; border-radius: 3px; transition: width .3s ease; }
+  .pct { font-size: 12px; color: #7b8794; text-align: right; }
+
+  #fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 13; pointer-events: none; display: none; }
+
+  #end {
+    display: none; position: fixed; inset: 0; z-index: 12; padding: 24px;
+    background: radial-gradient(circle at 50% 35%, #b71c1c 0%, #7f0000 55%, #2b0000 100%);
+    flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff;
+  }
+  #end .big { font-size: 46px; font-weight: 800; line-height: 1.1; text-shadow: 0 4px 0 #4a0000; animation: pop .6s ease-in-out infinite alternate; }
+  #end .xmas { font-size: 26px; font-weight: 700; color: #ffd54f; margin-top: 18px; }
+  #end .from { font-size: 16px; opacity: .85; margin-top: 10px; }
+  #end .replay { margin-top: 30px; background: #fff; color: #b71c1c; border: none; border-radius: 30px; padding: 12px 26px; font-size: 15px; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -157,6 +173,8 @@
         <li id="s2"><span class="dot"></span>Assigning IP address</li>
         <li id="s3"><span class="dot"></span>Connected to MIS WiFi</li>
       </ul>
+      <div class="bar"><div id="bar"></div></div>
+      <div class="pct" id="pct">0%</div>
     </div>
   </div>
 </main>
@@ -181,11 +199,19 @@
   <h2>🎄 MERRY CHRISTMAS! 🎅</h2>
   <video id="vid" src="video.mp4" playsinline preload="auto"></video>
 </div>
+<canvas id="fx"></canvas>
+<div id="end">
+  <div class="big">NA-PRANK<br>KA! 😂</div>
+  <div class="xmas">🎄 Merry Christmas! 🎅</div>
+  <div class="from" id="from"></div>
+  <button class="replay" id="replay">▶ Panoorin ulit</button>
+</div>
 <audio id="laugh" src="laugh.mp3" preload="auto"></audio>
 
 <script>
   const PASSWORD = "wifipass123";
   const START_AT = 2; // seconds into the video
+  const FROM = "— from MIS 😜"; // name shown on the end screen
   const $ = id => document.getElementById(id);
   const pw = $("pw"), err = $("err"), vid = $("vid"), laugh = $("laugh");
 
@@ -219,22 +245,82 @@
     $("form").style.display = "none";
     $("connecting").style.display = "block";
     const step = (id, state) => $(id).className = state;
+    const bar = n => { $("bar").style.width = n + "%"; $("pct").textContent = n + "%"; };
     step("s1", "active");
-    setTimeout(() => { step("s1", "done"); step("s2", "active"); }, 1100);
-    setTimeout(() => { step("s2", "done"); step("s3", "active"); }, 2100);
-    setTimeout(() => { step("s3", "done"); }, 2800);
-    setTimeout(showPrank, 3300);
+    setTimeout(() => bar(28), 300);
+    setTimeout(() => { step("s1", "done"); step("s2", "active"); bar(57); }, 1100);
+    setTimeout(() => { step("s2", "done"); step("s3", "active"); bar(84); }, 2100);
+    setTimeout(() => bar(96), 2600);
+    setTimeout(() => bar(99), 3000);
+    // ...stuck at 99% for a bit 😈
+    setTimeout(() => { bar(100); step("s3", "done"); }, 5200);
+    setTimeout(showPrank, 5700);
   }
 
   function showPrank() {
     $("prank").style.display = "flex";
-    // Laugh at the very end, after the video finishes
-    vid.addEventListener("ended", () => {
-      laugh.currentTime = 0;
-      laugh.play().catch(() => {});
-    }, { once: true });
+    if (navigator.vibrate) navigator.vibrate([400, 120, 400, 120, 800]);
+    fx.start();
+    fx.confetti(160);
+    // After the video: end screen + laugh
+    vid.addEventListener("ended", showEnd, { once: true });
     playVideo();
   }
+
+  function showEnd() {
+    $("from").textContent = FROM;
+    $("end").style.display = "flex";
+    laugh.currentTime = 0;
+    laugh.play().catch(() => {});
+    fx.confetti(200);
+    if (navigator.vibrate) navigator.vibrate([200, 80, 200]);
+  }
+
+  $("replay").onclick = () => {
+    $("end").style.display = "none";
+    vid.addEventListener("ended", showEnd, { once: true });
+    playVideo();
+  };
+
+  // ---- Snow + confetti ----
+  const fx = (() => {
+    const c = $("fx"), ctx = c.getContext("2d");
+    let W, H, snow = [], conf = [], running = false;
+    const colors = ["#e53935", "#43a047", "#fdd835", "#1e88e5", "#ffffff", "#ff7043"];
+    const size = () => { const r = devicePixelRatio || 1; W = innerWidth; H = innerHeight; c.width = W * r; c.height = H * r; ctx.setTransform(r, 0, 0, r, 0, 0); };
+    addEventListener("resize", size);
+    function start() {
+      if (running) return;
+      running = true; c.style.display = "block"; size();
+      for (let i = 0; i < 70; i++) snow.push({ x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2.5, s: .4 + Math.random() * 1.2, d: Math.random() * 6 });
+      requestAnimationFrame(tick);
+    }
+    function confetti(n) {
+      for (let i = 0; i < n; i++) conf.push({
+        x: W / 2 + (Math.random() - .5) * 60, y: H * .35,
+        vx: (Math.random() - .5) * 14, vy: -6 - Math.random() * 10,
+        w: 6 + Math.random() * 6, h: 4 + Math.random() * 4, a: Math.random() * 6, va: (Math.random() - .5) * .4,
+        col: colors[i % colors.length], life: 0
+      });
+    }
+    function tick(t) {
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = "rgba(255,255,255,.9)";
+      for (const f of snow) {
+        f.y += f.s; f.x += Math.sin(t / 900 + f.d) * .4;
+        if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; }
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill();
+      }
+      for (const p of conf) {
+        p.vy += .25; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va; p.life++;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.col;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+      }
+      conf = conf.filter(p => p.y < H + 20 && p.life < 400);
+      requestAnimationFrame(tick);
+    }
+    return { start, confetti };
+  })();
 
   function playVideo() {
     vid.currentTime = START_AT;
