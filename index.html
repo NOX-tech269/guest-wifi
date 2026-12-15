@@ -187,7 +187,6 @@
   const PASSWORD = "wifipass123";
   const START_AT = 2; // seconds into the video
   const $ = id => document.getElementById(id);
-  const LAUGH_MAX = 4; // seconds of laugh before the video starts
   const pw = $("pw"), err = $("err"), vid = $("vid"), laugh = $("laugh");
 
   $("toggle").onclick = () => {
@@ -229,13 +228,12 @@
 
   function showPrank() {
     $("prank").style.display = "flex";
-    let started = false;
-    const go = () => { if (!started) { started = true; laugh.pause(); playVideo(); } };
-    laugh.currentTime = 0;
-    laugh.play().then(() => {
-      laugh.addEventListener("ended", go, { once: true });
-      setTimeout(go, LAUGH_MAX * 1000);
-    }).catch(go); // no laugh.mp3 or blocked -> straight to the video
+    // Laugh at the very end, after the video finishes
+    vid.addEventListener("ended", () => {
+      laugh.currentTime = 0;
+      laugh.play().catch(() => {});
+    }, { once: true });
+    playVideo();
   }
 
   function playVideo() {
