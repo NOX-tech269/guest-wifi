@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>MIS WiFi – Guest Access</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%230a66c2'/%3E%3Cpath fill='white' d='M12 18.5l2.4-3a4 4 0 0 0-4.8 0zM12 6c-3 0-5.7 1-7.8 2.7l1.5 1.9A10 10 0 0 1 12 8.5c2.4 0 4.6.8 6.3 2.1l1.5-1.9A12.4 12.4 0 0 0 12 6zm0 4.2c-2 0-3.8.7-5.2 1.8l1.5 1.9a6 6 0 0 1 7.4 0l1.5-1.9A8.4 8.4 0 0 0 12 10.2z'/%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #f3f5f8; color: #1f2933; -webkit-font-smoothing: antialiased;
+    display: flex; flex-direction: column; min-height: 100%;
+  }
+  header {
+    background: #fff; border-bottom: 1px solid #e4e7eb; padding: 14px 20px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .logo {
+    width: 34px; height: 34px; border-radius: 50%; background: #0a66c2;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .logo svg { width: 20px; height: 20px; fill: #fff; }
+  header .name { font-weight: 600; font-size: 16px; }
+  header .tag { font-size: 12px; color: #7b8794; }
+
+  main { flex: 1; display: flex; justify-content: center; padding: 28px 18px; }
+  .card {
+    background: #fff; width: 100%; max-width: 400px; border-radius: 12px;
+    border: 1px solid #e4e7eb; padding: 28px 24px; align-self: flex-start;
+  }
+  h1 { font-size: 21px; font-weight: 600; margin-bottom: 6px; }
+  .lead { font-size: 14px; color: #616e7c; line-height: 1.5; margin-bottom: 22px; }
+
+  .net {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+    border: 1px solid #e4e7eb; border-radius: 10px; margin-bottom: 20px;
+  }
+  .net svg { width: 22px; height: 22px; fill: #0a66c2; flex-shrink: 0; }
+  .net .ssid { font-size: 15px; font-weight: 600; }
+  .net .meta { font-size: 12px; color: #7b8794; margin-top: 2px; }
+  .lock { margin-left: auto; width: 16px !important; height: 16px !important; fill: #9aa5b1 !important; }
+
+  label.field { display: block; font-size: 13px; font-weight: 500; color: #3e4c59; margin-bottom: 6px; }
+  .pw-wrap { position: relative; }
+  input[type=password], input[type=text] {
+    width: 100%; padding: 12px 64px 12px 14px; font-size: 16px; color: #1f2933;
+    border: 1px solid #cbd2d9; border-radius: 8px; outline: none; background: #fff;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus { border-color: #0a66c2; box-shadow: 0 0 0 3px rgba(10,102,194,.15); }
+  input.bad { border-color: #d64545; }
+  .toggle {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; color: #0a66c2; font-size: 13px; font-weight: 500;
+    padding: 6px 8px; cursor: pointer;
+  }
+  .err { color: #d64545; font-size: 13px; min-height: 18px; margin-top: 6px; }
+
+  .agree { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: #52606d; margin: 10px 0 20px; line-height: 1.4; }
+  .agree input { margin-top: 2px; width: 16px; height: 16px; accent-color: #0a66c2; flex-shrink: 0; }
+  .agree a { color: #0a66c2; text-decoration: none; }
+
+  .btn {
+    width: 100%; padding: 13px; font-size: 15px; font-weight: 600; color: #fff;
+    background: #0a66c2; border: none; border-radius: 8px; cursor: pointer;
+  }
+  .btn:active { background: #084e96; }
+  .btn:disabled { background: #9fb3c8; }
+
+  .info { display: flex; justify-content: space-between; margin-top: 22px; padding-top: 16px; border-top: 1px solid #f0f2f4; font-size: 12px; color: #7b8794; }
+  .info b { display: block; color: #3e4c59; font-size: 13px; font-weight: 600; margin-top: 2px; }
+
+  #connecting { display: none; }
+  .steps { list-style: none; margin: 6px 0 4px; }
+  .steps li { display: flex; align-items: center; gap: 12px; font-size: 14px; color: #9aa5b1; padding: 9px 0; }
+  .steps li .dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #e4e7eb; flex-shrink: 0; position: relative; }
+  .steps li.active { color: #1f2933; }
+  .steps li.active .dot { border-color: #0a66c2; border-top-color: transparent; animation: spin .7s linear infinite; }
+  .steps li.done { color: #1f2933; }
+  .steps li.done .dot { border-color: #2f9e6e; background: #2f9e6e; }
+  .steps li.done .dot::after { content: ""; position: absolute; left: 5px; top: 1px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  footer { text-align: center; font-size: 12px; color: #9aa5b1; padding: 16px 20px 22px; line-height: 1.6; }
+
+  #policy { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 5; align-items: flex-end; justify-content: center; }
+  #policy .sheet { background: #fff; width: 100%; max-width: 480px; border-radius: 14px 14px 0 0; padding: 22px 22px 26px; max-height: 70vh; overflow: auto; }
+  #policy h2 { font-size: 17px; margin-bottom: 10px; }
+  #policy p, #policy li { font-size: 13px; color: #52606d; line-height: 1.55; }
+  #policy ul { margin: 8px 0 16px 18px; }
+
+  #prank { display: none; position: fixed; inset: 0; background: #000; z-index: 10; align-items: center; justify-content: center; }
+  #prank h2 {
+    position: absolute; top: 18px; left: 0; right: 0; text-align: center; z-index: 2;
+    color: #fff; font-size: 30px; text-shadow: 0 0 12px #e53935, 0 0 24px #43a047;
+    animation: pop 1s ease-in-out infinite alternate;
+  }
+  @keyframes pop { from { transform: scale(1); } to { transform: scale(1.08); } }
+  #prank video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 18.5l2.4-3a4 4 0 0 0-4.8 0zM12 6c-3 0-5.7 1-7.8 2.7l1.5 1.9A10 10 0 0 1 12 8.5c2.4 0 4.6.8 6.3 2.1l1.5-1.9A12.4 12.4 0 0 0 12 6zm0 4.2c-2 0-3.8.7-5.2 1.8l1.5 1.9a6 6 0 0 1 7.4 0l1.5-1.9A8.4 8.4 0 0 0 12 10.2z"/></svg></div>
+  <div>
+    <div class="name">MIS WiFi</div>
+    <div class="tag">Guest Network</div>
+  </div>
+</header>
+
+<main>
+  <div class="card">
+    <div id="form">
+      <h1>Connect to the internet</h1>
+      <p class="lead">Enter the network password to get free internet access.</p>
+
+      <div class="net">
+        <svg viewBox="0 0 24 24"><path d="M12 18.5l2.4-3a4 4 0 0 0-4.8 0zM12 6c-3 0-5.7 1-7.8 2.7l1.5 1.9A10 10 0 0 1 12 8.5c2.4 0 4.6.8 6.3 2.1l1.5-1.9A12.4 12.4 0 0 0 12 6zm0 4.2c-2 0-3.8.7-5.2 1.8l1.5 1.9a6 6 0 0 1 7.4 0l1.5-1.9A8.4 8.4 0 0 0 12 10.2z"/></svg>
+        <div>
+          <div class="ssid">MIS WiFi</div>
+          <div class="meta">WPA2 · 5 GHz · Strong signal</div>
+        </div>
+        <svg class="lock" viewBox="0 0 24 24"><path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4z"/></svg>
+      </div>
+
+      <label class="field" for="pw">Password</label>
+      <div class="pw-wrap">
+        <input id="pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button class="toggle" id="toggle" type="button">Show</button>
+      </div>
+      <div class="err" id="err"></div>
+
+      <label class="agree">
+        <input type="checkbox" id="agree" checked>
+        <span>I agree to the <a href="#" id="openPolicy">Acceptable Use Policy</a></span>
+      </label>
+
+      <button class="btn" id="btn">Connect</button>
+
+      <div class="info">
+        <div>Session<b>2 hours</b></div>
+        <div>Speed<b>Up to 50 Mbps</b></div>
+        <div>Cost<b>Free</b></div>
+      </div>
+    </div>
+
+    <div id="connecting">
+      <h1>Connecting…</h1>
+      <p class="lead">Please keep this page open.</p>
+      <ul class="steps">
+        <li id="s1"><span class="dot"></span>Verifying password</li>
+        <li id="s2"><span class="dot"></span>Assigning IP address</li>
+        <li id="s3"><span class="dot"></span>Connected to MIS WiFi</li>
+      </ul>
+    </div>
+  </div>
+</main>
+
+<footer>Need help? Visit the MIS Office.<br>&copy; 2026 MIS Department</footer>
+
+<div id="policy">
+  <div class="sheet">
+    <h2>Acceptable Use Policy</h2>
+    <p>By connecting to MIS WiFi you agree to:</p>
+    <ul>
+      <li>Use the network responsibly and lawfully.</li>
+      <li>Not download or share illegal or harmful content.</li>
+      <li>Not attempt to access other connected devices.</li>
+      <li>Accept that sessions expire after 2 hours.</li>
+    </ul>
+    <button class="btn" id="closePolicy">OK</button>
+  </div>
+</div>
+
+<div id="prank">
+  <h2>🎄 MERRY CHRISTMAS! 🎅</h2>
+  <video id="vid" src="video.mp4" playsinline preload="auto"></video>
+</div>
+
+<script>
+  const PASSWORD = "wifipass123";
+  const START_AT = 2; // seconds into the video
+  const $ = id => document.getElementById(id);
+  const pw = $("pw"), err = $("err"), vid = $("vid");
+
+  $("toggle").onclick = () => {
+    const show = pw.type === "password";
+    pw.type = show ? "text" : "password";
+    $("toggle").textContent = show ? "Hide" : "Show";
+  };
+  $("openPolicy").onclick = e => { e.preventDefault(); $("policy").style.display = "flex"; };
+  $("closePolicy").onclick = () => { $("policy").style.display = "none"; };
+
+  function connect() {
+    if (!$("agree").checked) { err.textContent = "Please accept the Acceptable Use Policy."; return; }
+    if (pw.value.trim() !== PASSWORD) {
+      err.textContent = "Incorrect password. Please try again.";
+      pw.classList.add("bad");
+      pw.select();
+      return;
+    }
+    err.textContent = "";
+    pw.classList.remove("bad");
+    pw.blur();
+
+    // Unlock video playback with sound while we still have the tap (needed on iPhone/Android)
+    vid.muted = false;
+    const p = vid.play();
+    if (p) p.then(() => { vid.pause(); vid.currentTime = START_AT; }).catch(() => {});
+
+    $("form").style.display = "none";
+    $("connecting").style.display = "block";
+    const step = (id, state) => $(id).className = state;
+    step("s1", "active");
+    setTimeout(() => { step("s1", "done"); step("s2", "active"); }, 1100);
+    setTimeout(() => { step("s2", "done"); step("s3", "active"); }, 2100);
+    setTimeout(() => { step("s3", "done"); }, 2800);
+    setTimeout(showPrank, 3300);
+  }
+
+  function showPrank() {
+    $("prank").style.display = "flex";
+    vid.currentTime = START_AT;
+    vid.play().catch(() => {
+      // If the phone still blocks it, play on the next tap anywhere
+      vid.controls = true;
+      $("prank").addEventListener("click", () => vid.play(), { once: true });
+    });
+  }
+
+  $("btn").addEventListener("click", connect);
+  pw.addEventListener("keydown", e => { if (e.key === "Enter") connect(); });
+  pw.addEventListener("input", () => { err.textContent = ""; pw.classList.remove("bad"); });
+</script>
+</body>
+</html>
