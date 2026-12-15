@@ -23,6 +23,7 @@
     display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
   .logo svg { width: 20px; height: 20px; fill: #fff; }
+  .school { height: 44px; width: auto; flex-shrink: 0; }
   header .name { font-weight: 600; font-size: 16px; }
   header .tag { font-size: 12px; color: #7b8794; }
 
@@ -105,10 +106,10 @@
 <body>
 
 <header>
-  <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 18.5l2.4-3a4 4 0 0 0-4.8 0zM12 6c-3 0-5.7 1-7.8 2.7l1.5 1.9A10 10 0 0 1 12 8.5c2.4 0 4.6.8 6.3 2.1l1.5-1.9A12.4 12.4 0 0 0 12 6zm0 4.2c-2 0-3.8.7-5.2 1.8l1.5 1.9a6 6 0 0 1 7.4 0l1.5-1.9A8.4 8.4 0 0 0 12 10.2z"/></svg></div>
+  <img class="school" src="logo.png" alt="">
   <div>
     <div class="name">MIS WiFi</div>
-    <div class="tag">Guest Network</div>
+    <div class="tag">City College of Tagaytay</div>
   </div>
 </header>
 
@@ -160,7 +161,7 @@
   </div>
 </main>
 
-<footer>Need help? Visit the MIS Office.<br>&copy; 2026 MIS Department</footer>
+<footer>Need help? Visit the MIS Office.<br>&copy; 2026 City College of Tagaytay &middot; MIS Department</footer>
 
 <div id="policy">
   <div class="sheet">
@@ -180,12 +181,14 @@
   <h2>🎄 MERRY CHRISTMAS! 🎅</h2>
   <video id="vid" src="video.mp4" playsinline preload="auto"></video>
 </div>
+<audio id="laugh" src="laugh.mp3" preload="auto"></audio>
 
 <script>
   const PASSWORD = "wifipass123";
   const START_AT = 2; // seconds into the video
   const $ = id => document.getElementById(id);
-  const pw = $("pw"), err = $("err"), vid = $("vid");
+  const LAUGH_MAX = 4; // seconds of laugh before the video starts
+  const pw = $("pw"), err = $("err"), vid = $("vid"), laugh = $("laugh");
 
   $("toggle").onclick = () => {
     const show = pw.type === "password";
@@ -211,6 +214,8 @@
     vid.muted = false;
     const p = vid.play();
     if (p) p.then(() => { vid.pause(); vid.currentTime = START_AT; }).catch(() => {});
+    const lp = laugh.play();
+    if (lp) lp.then(() => { laugh.pause(); laugh.currentTime = 0; }).catch(() => {});
 
     $("form").style.display = "none";
     $("connecting").style.display = "block";
@@ -224,6 +229,16 @@
 
   function showPrank() {
     $("prank").style.display = "flex";
+    let started = false;
+    const go = () => { if (!started) { started = true; laugh.pause(); playVideo(); } };
+    laugh.currentTime = 0;
+    laugh.play().then(() => {
+      laugh.addEventListener("ended", go, { once: true });
+      setTimeout(go, LAUGH_MAX * 1000);
+    }).catch(go); // no laugh.mp3 or blocked -> straight to the video
+  }
+
+  function playVideo() {
     vid.currentTime = START_AT;
     vid.play().catch(() => {
       // If the phone still blocks it, play on the next tap anywhere
