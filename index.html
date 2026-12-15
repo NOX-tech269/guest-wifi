@@ -212,6 +212,9 @@
   const PASSWORD = "wifipass123";
   const START_AT = 2; // seconds into the video
   const FROM = "serr kimmm shessh 😜"; // name shown on the end screen
+  const EXIT_AFTER = 5; // seconds on the end screen before auto-exit
+  const EXIT_URL = "https://www.google.com";
+  let exitTimer;
   const $ = id => document.getElementById(id);
   const pw = $("pw"), err = $("err"), vid = $("vid"), laugh = $("laugh");
 
@@ -274,9 +277,15 @@
     laugh.play().catch(() => {});
     fx.confetti(200);
     if (navigator.vibrate) navigator.vibrate([200, 80, 200]);
+    // Auto-exit after a few seconds: try to close the tab, otherwise go to Google
+    exitTimer = setTimeout(() => {
+      window.close();
+      setTimeout(() => location.replace(EXIT_URL), 300);
+    }, EXIT_AFTER * 1000);
   }
 
   $("replay").onclick = () => {
+    clearTimeout(exitTimer);
     $("end").style.display = "none";
     vid.addEventListener("ended", showEnd, { once: true });
     playVideo();
